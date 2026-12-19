@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 282" fill="none" stroke="#312d39" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <g id="star" stroke-width="3.3"><path fill="#ffdb47" d="M0-16C3-5 3-4 13 0 4 3 3 5 0 15-3 5-4 4-13 0-4-4-3-5 0-16Z"/></g>
+    <g id="cash" stroke-width="3.8">
+      <path fill="#f9a32d" d="M-3-35c-20 0-34 16-34 36 0 19 14 34 34 34H5c17 0 32-15 32-35S22-35 4-35Z"/>
+      <path d="M-34-13h11m-13 11h10m-10 11h10m-5 10h10m-2 9h9" stroke-width="2.7"/>
+      <ellipse cx="5" rx="32" ry="35" fill="#ffda50"/>
+      <path d="M-17-10C-12-25 1-30 13-26" stroke="#fff5b1" stroke-width="5"/>
+      <path d="m-10-9 7 23L5-9l7 22 7-22M-12 1h32" stroke-width="4.7"/>
+    </g>
+    <g id="gold" stroke-width="3.3"><path fill="#f7a02e" d="M-40 0v11c1 13 77 13 80 0V0Z"/><path d="M-29 6v9m13-7v10m14-9v10m14-11v10m13-12v10m10-13v9" stroke-width="2.5"/><ellipse rx="40" ry="9" fill="#ffdc58"/><path d="M-21-2q16-3 36-1" stroke="#fff6b2"/></g>
+  </defs>
+  <path stroke="none" fill="#e9dcb9" opacity=".58" d="M64 246c12-14 139-19 205-17 104 1 203 0 207 14 2 12-95 15-188 16-71 2-238-1-224-13Z"/>
+  <!-- Paper airplane and its trail -->
+  <path stroke-dasharray="5 9" stroke-width="3" d="M376 147c41-3 49-31 36-31-20 0-1 36 64-8"/>
+  <g transform="translate(479 78) rotate(-9)" stroke-width="3.6">
+    <path fill="#a0d6ff" d="m-47-9 88-22-39 64-13-22-13 12-1-19Z"/>
+    <path fill="#fff" d="m-47-9 88-22-66 35Z"/>
+    <path fill="#619afa" d="M-25 4 41-31-11 11-24 23Z"/><path d="m-11 11-10-3" stroke-width="2.8"/>
+  </g>
+  <use href="#star" transform="translate(74 48) rotate(-10) scale(.85)"/>
+  <use href="#star" transform="translate(374 42) rotate(12) scale(1.1)"/>
+  <use href="#star" transform="translate(495 192) rotate(12) scale(.77)"/>
+  <use href="#star" transform="translate(36 171) rotate(-13) scale(.68)"/>
+  <use href="#cash" transform="translate(62 109) rotate(-20) scale(.85)"/>
+  <path d="m22 103-10-3m16-9-8-8m14-1-3-8" stroke-width="3.6"/>
+  <g transform="translate(254 29) rotate(8)">
+    <path fill="#ff879b" d="M0 15C-39-2-13-24-1-9 12-30 38-9 0 15Z" stroke-width="3.6"/>
+    <path d="M-13-6q2-3 5-1" stroke="#fff5ec" stroke-width="3"/>
+  </g>
+  <!-- Piglet -->
+  <path fill="#ff9eaa" d="M195 107c3-23-1-48 9-58 7-8 32 2 56 23m54 1c25-28 43-26 46-13 4 17-2 37-4 47"/>
+  <path fill="#ff758e" stroke="none" d="m208 91 1-32q6-4 28 13Zm117-11 23-16q6 8-2 31Z"/>
+  <path fill="#ffc0c7" d="M183 206c-37-30-17-108 36-131 20-10 41-12 57-11 29 0 64 10 83 30 29 31 38 83 6 109-30 23-151 30-182 3Z"/>
+  <path fill="#ffa4b2" stroke="none" d="M172 173c3 31 34 46 90 46 72 0 122-12 118-64-16 50-152 67-208 18Z"/>
+  <path d="M221 89q9-7 21-9m8-2 3-.5" stroke="#ffe6df" stroke-width="6"/>
+  <path d="M229 118q-7-5-13 4m75-7q6-6 13-1" stroke-width="3.7"/>
+  <g fill="#312d39" stroke="none">
+    <ellipse cx="224" cy="137" rx="6.3" ry="8.3"/><ellipse cx="299" cy="133" rx="6.3" ry="8.3"/>
+    <circle cx="226" cy="134" r="1.8" fill="#fff"/><circle cx="301" cy="130" r="1.8" fill="#fff"/>
+    <ellipse cx="205" cy="156" rx="16" ry="9" fill="#ff8999"/><ellipse cx="321" cy="151" rx="17" ry="9.5" fill="#ff8999"/>
+  </g>
+  <path d="m201 154-2 4m9-4-2 4m112-9-2 4m9-4-2 4" stroke="#ff617a" stroke-width="2.8"/>
+  <path d="M252 166q12 21 23-1" fill="#ff7b84" stroke-width="3.6"/>
+  <g transform="translate(261 150) rotate(-4)">
+    <ellipse rx="26" ry="18.5" fill="#ff94a7" stroke-width="4"/>
+    <path d="M-9-2v5M9-2v5" stroke-width="5.8"/>
+    <path d="M-15-8q5-4 9-4" stroke="#ffd6d8" stroke-width="3.4"/>
+  </g>
+  <!-- Ruled notebook -->
+  <path fill="#628ef5" d="m161 204 174-5 39 51-193 16-52-52Z"/>
+  <path fill="#fffdf6" d="m126 205 186-13 56 49-189 16Z" stroke-width="3.7"/>
+  <path d="m169 214 140-10m-128 21 139-12m-126 23 137-13m-126 22 136-12" stroke="#bcd5f4" stroke-width="2.6"/>
+  <path d="m170 203 51 49" stroke="#ffaca9" stroke-width="2.6"/>
+  <path d="M239 227c16 6 18-12 25-4s13-1 21-1" stroke-width="3.2"/>
+  <path fill="#ffc0c7" d="M360 183c-21 2-40 9-42 22-3 22 36 22 54-6"/>
+  <path d="m331 220 3-6m8 5 2-6" stroke-width="3.4"/>
+  <!-- Pencil -->
+  <g transform="translate(226 230) rotate(-39)">
+    <path fill="#ffe2b8" d="M-15-40 0 0l15-40Z" stroke-width="3.9"/>
+    <path fill="#312d39" d="M-5-14Q0-18 5-14L0 0Z" stroke-width="2"/>
+    <path fill="#ffdc43" d="M-15-40v-123h30v123l-10-4-6 5-7-5Z"/>
+    <path fill="#ffac25" stroke="none" d="M-13-44v-112h7v111l-2-2Z"/>
+    <path d="M4-48v-88" stroke-width="3"/>
+    <path fill="#ff899e" d="M-15-152v-16c0-15 30-15 30 0v16Z" stroke-width="4"/>
+    <path fill="#b1d9f9" d="M-16-153h32v12h-32Z" stroke-width="3.7"/>
+  </g>
+  <path fill="#ffc0c7" d="M187 180c-7-10-23-9-29 2-7 13 11 37 32 31 10-3 12-16-3-33Z" stroke-width="4"/>
+  <path d="m166 201 5-5m-10-3 5-4" stroke-width="3.4"/>
+  <path stroke-width="3.4" d="m114 195-14-5m17 16-11 3m271-124 10-11m-4 23 14-4"/>
+  <use href="#gold" transform="translate(423 227) rotate(3)"/>
+  <use href="#gold" transform="translate(427 215) rotate(2)"/>
+  <use href="#gold" transform="translate(422 202) rotate(3)"/>
+  <use href="#cash" transform="translate(428 165) rotate(18) scale(.78)"/>
+  <use href="#gold" transform="translate(102 233) rotate(-5) scale(.92)"/>
+  <path d="M43 246h17m411-2h18" stroke-width="3"/>
+</svg>

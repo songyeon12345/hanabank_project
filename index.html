@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'">
+  <meta name="theme-color" content="#fffcf4">
+  <meta name="description" content="용돈을 모으고 쓰며 생긴 고민을 별명으로 나누는 우리들의 메모 게시판">
+  <title>용돈톡톡 · 용돈 고민 게시판</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="config.js"></script>
+  <script defer src="art.js"></script>
+  <script defer src="board.js"></script>
+  <script defer src="service.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a href="#board" class="skip">게시판으로 건너뛰기</a>
+  <header>
+    <div class="wrap header-bar">
+      <a class="brand" href="#board" aria-label="용돈톡톡 홈"><img src="assets/logo.svg" width="50" height="47" alt="">용돈<span>톡톡</span><small id="demo-badge" hidden>체험판</small></a>
+      <nav aria-label="메인 메뉴">
+        <a href="#board" aria-current="page"><i data-icon="board"></i>고민 게시판</a>
+        <a href="#cloud"><i data-icon="cloud"></i>고민 구름</a>
+        <a href="#mine"><i data-icon="user"></i>내가 쓴 글</a>
+        <button id="review" hidden><i data-icon="shield"></i>검토함</button>
+      </nav>
+      <button class="kakao" id="account" disabled><i data-icon="kakao"></i>카카오 로그인</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="hero">
+      <div class="intro">
+        <h1><span>용돈 고민<svg viewBox="0 0 235 17" preserveAspectRatio="none" aria-hidden="true"><path d="M6 12Q93-2 229 10" stroke="#ffda50" fill="none" stroke-width="10" stroke-linecap="round"/></svg></span>, 함께 나눠요!<svg class="rays" viewBox="0 0 42 42" aria-hidden="true"><path d="m6 19 5-15m6 19 15-13m-7 23 12-1" fill="none" stroke="#ffb927" stroke-width="6.5" stroke-linecap="round"/></svg></h1>
+        <p>나만 이런 고민을 할까? 친구들의 이야기도 들어봐요.</p>
+        <button id="write" class="primary write" disabled><i data-icon="pen"></i>고민 남기기</button>
+      </div>
+      <img class="hero-art" src="assets/pig.svg" alt="" width="540" height="282">
+    </div>
+    <section id="cloud-panel" hidden aria-labelledby="cloud-label">
+      <h2 id="cloud-label">고민 구름</h2>
+      <p>많은 친구들이 이야기한 낱말일수록 커요. 궁금한 낱말을 눌러 보세요!</p>
+      <div id="words"></div>
+    </section>
+    <h2 id="section-title" class="sr">고민 게시판</h2>
+    <section aria-labelledby="section-title">
+      <div id="notice" hidden></div>
+      <div class="toolbar">
+        <div id="filters" role="group" aria-label="주제별 보기"></div>
+        <div class="tools">
+          <button id="search-toggle" aria-label="고민 검색" aria-expanded="false" aria-controls="search-box"><i data-icon="search"></i></button>
+          <label class="sort"><span class="sr">글 정렬</span>
+            <select id="sort"><option value="recent">최신순</option><option value="popular">공감순</option><option value="oldest">오래된순</option></select>
+            <i data-icon="down"></i>
+          </label>
+        </div>
+      </div>
+      <div id="search-box" hidden>
+        <i data-icon="search"></i>
+        <input id="search" type="search" autocomplete="off" placeholder="제목이나 내용에서 찾아봐요" aria-label="제목이나 내용 검색" maxlength="50">
+        <button aria-label="검색 닫기" id="clear-search"><i data-icon="close"></i></button>
+      </div>
+      <div id="summary" aria-live="polite"></div>
+      <div id="notes" aria-busy="true"></div>
+      <div id="empty" hidden></div>
+      <button class="secondary" id="more" hidden>고민 더 보기 <i data-icon="down"></i></button>
+    </section>
+    <noscript>자바스크립트를 켜면 친구들의 메모를 볼 수 있어요.</noscript>
+  </main>
+  <footer class="wrap">
+    <span id="mode"></span>
+    <button id="guide"><i data-icon="shield"></i>안전하게 이용하기</button>
+  </footer>
+  <dialog id="modal" aria-labelledby="dialog-title"></dialog>
+  <div id="toast" role="status"></div>
+</body>
+</html>
