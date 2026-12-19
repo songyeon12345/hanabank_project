@@ -2,7 +2,9 @@
 
 const Service = (() => {
   const config = window.BOARD_CONFIG || {};
-  const demo = config.supabaseUrl === '' && config.publishableKey === '';
+  const noKakao = config.supabaseUrl === '' && config.publishableKey === '';
+  const shared = !!config.sharedUrl && noKakao && location.protocol !== 'file:';
+  const demo = noKakao && !shared;
   const redirectPath = location.pathname.replace(/\/index\.html$/, '/');
   const key = 'yongdon-demo-v1:' + location.pathname;
   let client;
@@ -10,6 +12,56 @@ const Service = (() => {
   let moderator;
   let local;
   let volatile = false;
+  let device, version, sharedPosts;
+  const hidden = new Set();
+
+  async function publicRequest(action, fields = {}) {
+    let response, data;
+    try {
+      response = await fetch(config.sharedUrl, {
+        method: 'POST', credentials: 'omit', cache: 'no-store', redirect: 'error',
+        body: JSON.stringify({device,action,...fields}), signal: AbortSignal.timeout(10000)
+      });
+      data = await response.json();
+    } catch {
+      throw new Error('공용 게시판에 연결하지 못했어요. 인터넷 연결과 저장 여부를 확인해 주세요.');
+    }
+    if (!response.ok) {
+      const alerts = {
+        conflict: '다른 사람이 먼저 고치거나 지웠어요. 작성한 내용을 복사하고 최신 글을 다시 열어 주세요.',
+        busy: '많은 친구들이 글을 쓰고 있어요. 잠시 후 다시 시도해 주세요.',
+        full: '게시판이 가득 찼어요. 운영자에게 알려 주세요.',
+        invalid: '내용을 확인하고 개인정보와 인터넷 주소를 지워 주세요.'
+      };
+      throw new Error(alerts[data.error] || '게시판 요청을 처리하지 못했어요. 다시 시도해 주세요.');
+    }
+    if (action !== 'list') version = undefined;
+    return data;
+  }
+
+  function initShared() {
+    const storageKey = 'yongdon-public-device:' + redirectPath;
+    try {
+      device = localStorage.getItem(storageKey);
+      if (!device) {
+        device = crypto.randomUUID();
+        localStorage.setItem(storageKey,device);
+      }
+    } catch {
+      device = crypto.randomUUID();
+      volatile = true;
+    }
+  }
+
+  async function publicList() {
+    const result = await publicRequest('list',{version});
+    if (Array.isArray(result.posts)) {
+      sharedPosts = result.posts.map(p => ({...p, mine:!!p.mine, liked:!!p.liked, status:'published'}));
+      version = result.version;
+    }
+    if (!sharedPosts || version !== result.version) throw new Error('게시판을 다시 열어 주세요.');
+    return sharedPosts.filter(p => !hidden.has(p.id));
+  }
 
   function saveLocal() {
     try { sessionStorage.setItem(key, JSON.stringify(local)); }
@@ -17,6 +69,7 @@ const Service = (() => {
   }
 
   async function init() {
+    if (shared) return initShared();
     if (Practice.active) return Practice.init();
     if (demo) {
       try { local = JSON.parse(sessionStorage.getItem(key)); }
@@ -94,6 +147,7 @@ const Service = (() => {
   }
 
   async function list() {
+    if (shared) return publicList();
     if (Practice.active) return Practice.list();
     if (demo) return local.slice();
     if (!signedIn) return Board.examples();
@@ -109,6 +163,9 @@ const Service = (() => {
   }
 
   async function save(post, previous) {
+    if (shared) return publicRequest(previous ? 'edit' : 'create',{
+      ...post,id:previous?.id,revision:previous?.revision
+    });
     if (Practice.active) return Practice.save(post, previous);
     const id = previous?.id;
     if (!demo) return rpc('save_story', {
@@ -126,7 +183,8 @@ const Service = (() => {
     saveLocal();
   }
 
-  async function remove(id) {
+  async function remove(id,revision) {
+    if (shared) return publicRequest('remove',{id,revision});
     if (Practice.active) return Practice.remove(id);
     if (!demo) return rpc('remove_story', {story_id: id});
     local = local.filter(p => p.id !== id || !p.mine);
@@ -134,11 +192,15 @@ const Service = (() => {
   }
 
   async function heart(post) {
+    if (shared) return (await publicRequest('heart',{
+      id:post.id, revision:post.revision, wanted:!post.liked
+    })).hearts;
     if (!demo) return rpc('heart_story', {story_id: post.id, wanted: !post.liked});
     return post.hearts + (post.liked ? -1 : 1);
   }
 
   async function report(id) {
+    if (shared) { hidden.add(id); return; }
     if (!demo) return rpc('report_story', {story_id: id});
     local = local.filter(p => p.id !== id);
     saveLocal();
@@ -157,7 +219,7 @@ const Service = (() => {
   }
 
   return {
-    demo, init, login, logout, list, save, remove, heart, report, subscribe,
+    demo, shared, init, login, logout, list, save, remove, heart, report, subscribe,
     get moderator() { return moderator === true; },
     queue() { return Practice.active ? Practice.queue() : rpc('review_queue'); },
     review(post, publish) {
@@ -165,7 +227,7 @@ const Service = (() => {
       return rpc('review_story', {story_id: post.id, seen_revision: post.revision, publish});
     },
     get loggedIn() { return signedIn; },
-    get allowed() { return demo || signedIn; },
+    get allowed() { return shared || demo || signedIn; },
     get temporary() { return volatile; },
     rememberHeart() { if (demo) saveLocal(); }
   };

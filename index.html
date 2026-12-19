@@ -5,18 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://yongdon-board-7w4k.palemedal2.chatgpt.site https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'">
   <meta name="theme-color" content="#fffcf4">
   <meta name="description" content="용돈을 모으고 쓰며 생긴 고민을 별명으로 나누는 우리들의 메모 게시판">
   <title>용돈톡톡 · 용돈 고민 게시판</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
-  <script defer src="config.js"></script>
+  <script defer src="config.js?v=shared1"></script>
   <script defer src="art.js"></script>
   <script defer src="board.js"></script>
-  <script defer src="practice.js"></script>
-  <script defer src="service.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="practice.js?v=shared1"></script>
+  <script defer src="service.js?v=shared1"></script>
+  <script defer src="app.js?v=shared1"></script>
 </head>
 <body>
   <a href="#board" class="skip">게시판으로 건너뛰기</a>
@@ -29,7 +29,7 @@
         <a href="#mine"><i data-icon="user"></i>내가 쓴 글</a>
         <button id="review" hidden><i data-icon="shield"></i>검토함</button>
       </nav>
-      <button class="kakao" id="account" disabled><i data-icon="kakao"></i>카카오 로그인</button>
+      <button class="kakao" id="account" disabled hidden><i data-icon="kakao"></i>카카오 로그인</button>
     </div>
   </header>
 

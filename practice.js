@@ -5,7 +5,7 @@
 const Practice = (() => {
   const mode = new URLSearchParams(location.search).get('practice');
   const config = window.BOARD_CONFIG;
-  const active = config?.supabaseUrl === '' && config?.publishableKey === '' &&
+  const active = !config?.sharedUrl && config?.supabaseUrl === '' && config?.publishableKey === '' &&
     (mode === '1' || mode === 'friend');
   const friend = active && mode === 'friend';
   const storageKey = 'allowance-practice:' + location.pathname;

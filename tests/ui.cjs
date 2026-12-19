@@ -26,6 +26,8 @@ async function setup(page, live) {
     const url = new URL(route.request().url());
     const asset = url.pathname.substring(new URL(home).pathname.length) || 'index.html';
     if (live && asset === 'config.js') return route.fulfill({contentType:'text/javascript',body:config});
+    if (!live && asset === 'config.js') return route.fulfill({contentType:'text/javascript',
+      body:"window.BOARD_CONFIG={supabaseUrl:'',publishableKey:''}"});
     await route.fulfill({path:path.resolve(__dirname,'..',asset)});
   });
 }

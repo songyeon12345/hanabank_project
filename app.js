@@ -17,6 +17,7 @@
   let posts = [], page = activePage(), category = '', word = '', limit = 12;
   let toastTimer, currentPost, ready = false, busy = false, loading = false, failed = false;
   let syncTimer, syncPending = false;
+  let pendingRead;
 
   document.querySelectorAll('[data-icon]').forEach(node => node.outerHTML = icon(node.dataset.icon));
   filters.innerHTML = [['', '전체'], ...Object.entries(topics)].map(([key, label]) =>
@@ -114,7 +115,14 @@
     $('#try-practice').hidden = !Service.demo || Practice.active || location.protocol === 'file:' ||
       !window.BroadcastChannel || !window.crypto?.randomUUID;
     if (Practice.active) showPractice();
-    $('#demo-badge').hidden = !Service.demo;
+    $('#demo-badge').hidden = !Service.demo && !Service.shared;
+    $('#account').hidden = false;
+    if (Service.shared) {
+      $('#demo-badge').textContent = '공개 연습장';
+      $('#account').className = 'secondary';
+      $('#account').textContent = '주소 복사';
+      $('.intro p').textContent = '메모를 눌러 누구나 글을 고칠 수 있어요.';
+    }
     $('#review').hidden = !Service.moderator;
     $('#write').disabled = !ready;
     $('#account').disabled = !ready;
@@ -125,6 +133,13 @@
     if (cloud) drawCloud();
     $('#notice').hidden = Service.allowed || mine || failed;
     $('#notice').textContent = '지금은 예시 글이에요. 카카오로 로그인하면 친구들의 실제 고민을 볼 수 있어요.';
+    if (Service.shared) {
+      $('#notice').hidden = false;
+      $('#notice').textContent = failed ? '공용 게시판과 연결이 끊겼어요. 다시 연결하고 있어요.' :
+        mine ? (Service.temporary ? '브라우저 저장이 꺼져 있어 새로고침하면 내 글 표시와 삭제 권한이 사라져요.' :
+          '이 브라우저에서 처음 쓴 글이에요. 다른 사람도 이 글을 고칠 수 있어요.') :
+        '저장하면 모두에게 바로 공개돼요. 이름이나 연락처 없이 가상의 이야기만 적어 주세요.';
+    }
     filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.topic === category));
     const q = search.value.toLowerCase().trim();
     const filtered = posts.filter(p =>
@@ -160,7 +175,8 @@
       empty.innerHTML = `<p>${msg}</p><button data-action="${action}" class="${action === 'login' ? 'kakao' : 'secondary'}">
         ${action === 'login' ? icon('kakao') : ''}${label}</button>`;
     }
-    $('#mode').textContent = Practice.active ? '수정·승인 체험 · 이 브라우저의 연습 화면끼리만 연결돼요.' : Service.demo
+    $('#mode').textContent = Service.shared ? '공개 연습장 · 로그인 없이 함께 쓰고 고쳐요.' :
+      Practice.active ? '수정·승인 체험 · 이 브라우저의 연습 화면끼리만 연결돼요.' : Service.demo
       ? (Service.temporary ? '체험판 · 새로고침하면 글이 사라져요.' : '체험판 · 예시 글과 이 탭에만 저장되는 내 글이에요.')
       : '용돈톡톡 · 카카오 인증 게시판';
   }
@@ -170,14 +186,15 @@
     loading = true;
     let repaint = true;
     try {
-      const next = await Service.list();
+      pendingRead = Service.list();
+      const next = await pendingRead;
       if (background && !failed && !Practice.active && JSON.stringify(next) === JSON.stringify(posts)) repaint = false;
       posts = next;
       failed = false;
     } catch (err) {
+      if (!failed) toast(err.message);
       failed = true;
       posts = [];
-      toast(err.message);
     } finally {
       loading = false;
       if (repaint) render();
@@ -186,7 +203,7 @@
         if (!latest) {
           modal.close();
           if (!failed) toast('글이 수정되었거나 더 이상 공개되지 않아요.');
-        } else if (latest.revision !== currentPost.revision) {
+        } else if (latest.revision !== currentPost.revision || latest.hearts !== currentPost.hearts) {
           detail(latest);
         }
       }
@@ -252,6 +269,13 @@
   }
 
   function guide() {
+    if (Service.shared) {
+      show('공개 연습장 이용하기', `<p>로그인 없이 누구나 글을 읽고 고칠 수 있어요. 저장한 내용은 다른 기기에서도 보여요.</p>
+        <p>가상의 이야기만 적어 주세요. 이름, 학교, 반, 연락처, 계좌번호는 적지 마세요.</p>
+        <p>처음 쓴 브라우저에서만 글을 지울 수 있어요. 브라우저 데이터를 지우면 지울 권한도 사라져요. 불편한 글은 이 화면에서 숨길 수 있어요.</p>
+        <button class="primary wide" data-action="close">알겠어요</button>`);
+      return;
+    }
     show('안전하게 이용하기', `<p>이름, 학교, 반, 전화번호, 계좌번호, 아이디는 쓰지 마세요. 다른 사람의 정보도 소중해요.</p>
       <p>${Practice.active ? '이 브라우저 안에서만 연습해요. 실제 친구나 운영자에게는 전송되지 않아요.' : Service.demo ? '지금은 체험판이에요. 이 탭을 닫으면 연습한 글과 공감이 사라져요.' :
       '카카오로 로그인한 친구들이 운영자가 확인한 글을 볼 수 있어요. 불편한 글은 눌러서 신고해 주세요. 함께 쓰는 기기에서는 꼭 로그아웃하세요.'}</p>
@@ -275,10 +299,11 @@
         <div class="field-row"><label for="category">주제</label>
           <select id="category"><option value="">자동 추천</option>${choices}</select>
         </div>
-        <p class="hint">${Practice.active ? '연습 글은 이 브라우저에서 승인한 뒤 친구 화면에 보여요.' :
+        <p class="hint">${Service.shared ? '가상의 이야기만 써 주세요. 바로 공개되고 누구나 고칠 수 있어요.' :
+          Practice.active ? '연습 글은 이 브라우저에서 승인한 뒤 친구 화면에 보여요.' :
           Service.demo ? '체험판에서는 이 탭에만 저장돼요.' : post ? '고치면 다시 승인될 때까지 친구에게 보이지 않아요.' : '운영자가 확인한 뒤 동물 별명으로 게시돼요.'}
           ${post && !Practice.active ? '글을 고치면 공감 수가 초기화돼요.' : ''}</p>
-        <button class="primary wide">${icon('check')}${post ? '고친 내용 저장' : Practice.active ? '연습 글 저장' : Service.demo ? '체험 글 붙이기' : '확인 요청하기'}</button>
+        <button class="primary wide">${icon('check')}${post ? '고친 내용 저장' : Service.shared ? '게시판에 올리기' : Practice.active ? '연습 글 저장' : Service.demo ? '체험 글 붙이기' : '확인 요청하기'}</button>
       </form>`, 'compose');
     const update = () => {
       $('#count').textContent = $('#body').value.length + ' / 500';
@@ -297,9 +322,9 @@
       perform(async () => {
         await Service.save({title, body, category: topic}, post);
         modal.close();
-        navigate(Service.demo && !Practice.active ? 'board' : 'mine');
+        navigate(Service.shared || (Service.demo && !Practice.active) ? 'board' : 'mine');
         await refresh();
-        if (!failed) toast(Practice.active ? '저장했어요. 운영자 체험에서 승인해 보세요.' :
+        if (!failed) toast(Service.shared ? '공용 게시판에 저장했어요!' : Practice.active ? '저장했어요. 운영자 체험에서 승인해 보세요.' :
           Service.demo ? '이 탭에 메모를 붙였어요!' : '운영자에게 보냈어요. 확인이 끝나면 게시돼요.');
       });
     });
@@ -314,12 +339,18 @@
       <p class="full-story">${esc(p.body)}</p>
       <div class="byline">${avatar(p.avatar)}${published ? heartButton(p) : ''}</div>
       ${published ? '' : '<p class="hint">' + status[p.status] + '</p>'}
-      <div class="detail-tools" ${Practice.friend ? 'hidden' : ''}>${p.mine ? '<button data-action="edit">고치기</button><button data-action="delete">지우기</button>' :
-        '<button data-action="report">' + icon('flag') + (Service.demo ? '이 글 숨기기' : '신고하기') + '</button>'}</div>`, 'detail');
+      <div class="detail-tools" ${Practice.friend ? 'hidden' : ''}>
+        ${p.mine || Service.shared ? '<button data-action="edit">고치기</button>' : ''}
+        ${p.mine ? '<button data-action="delete">지우기</button>' :
+          '<button data-action="report">' + icon('flag') + (Service.demo || Service.shared ? '이 글 숨기기' : '신고하기') + '</button>'}</div>`, 'detail');
   }
 
   async function perform(task) {
     if (busy) return;
+    if (loading && Service.shared) {
+      busy = true;
+      try { await pendingRead; } catch { return; } finally { busy = false; }
+    }
     if (loading) {
       const msg = '새 글을 불러오고 있어요. 잠시 후 다시 눌러 주세요.';
       if (modal.open) $('#error').textContent = msg;
@@ -330,6 +361,7 @@
     modal.setAttribute('aria-busy', 'true');
     try { await task(); }
     catch (error) {
+      if (Service.shared) scheduleSync();
       if (modal.open) $('#error').textContent = error.message;
       else toast(error.message);
     } finally {
@@ -341,11 +373,12 @@
 
   function confirmStory(remove) {
     if (!Service.allowed) return loginPrompt();
-    const title = remove ? '이 글을 지울까요?' : (Service.demo ? '이 글을 숨길까요?' : '이 글을 신고할까요?');
+    const hide = Service.demo || Service.shared;
+    const title = remove ? '이 글을 지울까요?' : (hide ? '이 글을 숨길까요?' : '이 글을 신고할까요?');
     const info = remove ? '한 번 지우면 되돌릴 수 없어요.' :
-      (Service.demo ? '이 탭의 게시판에서 사라져요.' : '내 게시판에서 사라지고 운영자에게 알려요.');
+      (hide ? '이 탭의 게시판에서 사라져요.' : '내 게시판에서 사라지고 운영자에게 알려요.');
     show(title, `<p>${info}</p><button class="primary wide" data-action="${remove ? 'remove' : 'hide'}">
-      ${remove ? '지우기' : Service.demo ? '숨기기' : '신고하기'}</button>`);
+      ${remove ? '지우기' : hide ? '숨기기' : '신고하기'}</button>`);
   }
 
   async function react(id) {
@@ -408,11 +441,11 @@
 
   function finishStory(remove) {
     perform(async () => {
-      if (remove) await Service.remove(currentPost.id);
+      if (remove) await Service.remove(currentPost.id,currentPost.revision);
       else await Service.report(currentPost.id);
       modal.close();
       await refresh();
-      if (!failed) toast(remove ? '글을 지웠어요.' : (Service.demo ? '글을 숨겼어요.' : '운영자에게 알렸어요.'));
+      if (!failed) toast(remove ? '글을 지웠어요.' : (Service.demo || Service.shared ? '글을 숨겼어요.' : '운영자에게 알렸어요.'));
     });
   }
 
@@ -457,7 +490,17 @@
     if (syncPending) scheduleSync();
   });
   window.addEventListener('hashchange', () => navigate(activePage()));
-  $('#account').onclick = () => Practice.active ? location.assign(location.pathname) : Service.loggedIn
+  async function copyAddress() {
+    const url = location.origin + location.pathname;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('게시판 주소를 복사했어요. 다른 기기에서 열어 보세요.');
+    } catch {
+      show('게시판 주소', `<p>아래 주소를 복사해서 함께 열어 보세요.</p><input aria-label="게시판 주소" readonly value="${esc(url)}">`);
+      $('dialog input').select();
+    }
+  }
+  $('#account').onclick = () => Service.shared ? copyAddress() : Practice.active ? location.assign(location.pathname) : Service.loggedIn
     ? show('로그아웃할까요?', '<p>이 탭에서 용돈톡톡 이용을 마쳐요.</p><button class="primary wide" data-action="logout">로그아웃</button>')
     : loginPrompt();
   $('#guide').onclick = guide;
@@ -481,7 +524,7 @@
       ready = true;
       await refresh();
       if (message) toast(message);
-      if (Service.loggedIn || Practice.active) {
+      if (Service.loggedIn || Practice.active || Service.shared) {
         Service.subscribe(scheduleSync).catch(() => {
           toast('실시간 연결이 어려워 15초마다 새 글을 확인해요.');
         });
@@ -490,6 +533,7 @@
         });
         window.addEventListener('online', scheduleSync);
         if (Service.loggedIn) setInterval(scheduleSync, 15000);
+        if (Service.shared) setInterval(scheduleSync, 3000);
       }
     } catch (error) {
       failed = true;
