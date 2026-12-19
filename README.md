@@ -2,6 +2,8 @@
 
 **용돈톡톡** · [GitHub Pages에서 열기](https://songyeon12345.github.io/hanabank_project/)
 
+**새 PC나 새 AI 대화에서 이어서 작업하려면 [개발 지침과 인수인계 문서](AGENTS.md)를 먼저 열어 주세요.** 1절의 요청 문장을 복사하고 마지막 줄만 원하는 작업으로 바꾸면 됩니다.
+
 초등학생이 용돈 고민을 짧은 메모로 나누는 반응형 웹앱입니다. 별도 빌드가 필요 없습니다. 내려받은 파일에서 **`index.html`을 열면 체험판**이 시작됩니다.
 
 [PC 화면](preview/desktop.png) · [모바일 화면](preview/mobile.png)
