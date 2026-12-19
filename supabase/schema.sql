@@ -72,10 +72,12 @@ end;
 $$;
 
 -- Do not include author_id, profiles, or other users' reactions in the response.
+-- The previous return type did not include the edit revision. No table is replaced.
+drop function if exists public.board_feed(bigint);
 create or replace function public.board_feed(before_no bigint default null)
 returns table (
   post_no bigint, id uuid, title text, body text, category text, avatar integer, status text,
-  created_at timestamptz, mine boolean, hearts bigint, liked boolean
+  created_at timestamptz, edited_at timestamptz, revision integer, mine boolean, hearts bigint, liked boolean
 )
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -83,7 +85,7 @@ declare
   who uuid := board_private.actor();
 begin
   return query
-    select s.post_no, s.id, s.title, s.body, s.category, s.avatar, s.status, s.created_at,
+    select s.post_no, s.id, s.title, s.body, s.category, s.avatar, s.status, s.created_at, s.edited_at, s.revision,
       (s.author_id = who),
       (select count(*) from board_private.hearts h where h.post_id = s.id),
       exists (select 1 from board_private.hearts h where h.post_id = s.id and h.user_id = who)
@@ -95,7 +97,8 @@ begin
 end;
 $$;
 
-create or replace function public.save_story(story_id uuid, new_title text, new_body text, new_category text)
+drop function if exists public.save_story(uuid,text,text,text);
+create or replace function public.save_story(story_id uuid, new_title text, new_body text, new_category text, seen_revision integer default null)
 returns uuid language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -122,8 +125,12 @@ begin
     update board_private.stories s
       set title = btrim(new_title), body = btrim(new_body), category = new_category,
           status = 'pending', revision = revision + 1, edited_at = now()
-      where s.id = story_id and s.author_id = who returning id into saved_id;
-    if not found then raise exception 'missing_story'; end if;
+      where s.id = story_id and s.author_id = who and s.revision = seen_revision returning id into saved_id;
+    if not found then
+      if exists (select 1 from board_private.stories s where s.id = story_id and s.author_id = who)
+      then raise exception 'stale_story'; end if;
+      raise exception 'missing_story';
+    end if;
     delete from board_private.hearts h where h.post_id = saved_id;
     delete from board_private.reports r where r.post_id = saved_id;
   end if;
@@ -202,14 +209,39 @@ begin
 end;
 $$;
 
+-- Notify signed-in readers only that they should re-check their own feed.
+-- Neither unpublished text, user identifiers nor even story IDs enter this channel.
+create or replace function board_private.notify_board()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  perform realtime.send('{}'::jsonb, 'changed', 'allowance-board', true);
+  return null;
+end;
+$$;
+revoke execute on function board_private.notify_board() from public, anon, authenticated;
+drop trigger if exists board_changed on board_private.stories;
+create trigger board_changed after insert or update or delete on board_private.stories
+  for each row execute function board_private.notify_board();
+
+drop policy if exists allowance_board_notifications on realtime.messages;
+create policy allowance_board_notifications on realtime.messages
+for select to authenticated
+using (
+  (select realtime.topic()) = 'allowance-board'
+  and extension = 'broadcast'
+  and (select auth.jwt() -> 'app_metadata' ->> 'provider') = 'kakao'
+  and (select auth.jwt() -> 'amr') @> '[{"method":"oauth"}]'::jsonb
+);
+
 revoke execute on function board_private.actor() from public, anon, authenticated;
 revoke execute on function
-  public.board_feed(bigint), public.save_story(uuid,text,text,text), public.remove_story(uuid),
+  public.board_feed(bigint), public.save_story(uuid,text,text,text,integer), public.remove_story(uuid),
   public.heart_story(uuid,boolean), public.report_story(uuid), public.is_board_moderator(),
   public.review_queue(), public.review_story(uuid,integer,boolean)
   from public, anon, authenticated;
 grant execute on function
-  public.board_feed(bigint), public.save_story(uuid,text,text,text), public.remove_story(uuid),
+  public.board_feed(bigint), public.save_story(uuid,text,text,text,integer), public.remove_story(uuid),
   public.heart_story(uuid,boolean), public.report_story(uuid), public.is_board_moderator(),
   public.review_queue(), public.review_story(uuid,integer,boolean)
   to authenticated;

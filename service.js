@@ -17,6 +17,7 @@ const Service = (() => {
   }
 
   async function init() {
+    if (Practice.active) return Practice.init();
     if (demo) {
       try { local = JSON.parse(sessionStorage.getItem(key)); }
       catch { volatile = true; }
@@ -85,6 +86,7 @@ const Service = (() => {
       not_moderator: '운영자만 사용할 수 있어요.',
       kakao_required: '카카오 인증을 확인할 수 없어요. 로그아웃 후 다시 로그인해 주세요.',
       missing_story: '이 글은 지금 볼 수 없어요. 게시판을 새로고침해 주세요.',
+      stale_story: '다른 화면에서 먼저 고친 글이에요. 지금 쓴 내용을 복사한 뒤 최신 글을 다시 열어 주세요.',
       invalid_story: '제목과 내용을 확인하고 개인정보와 링크는 지워 주세요.',
       wait_a_bit: '글을 방금 남겼어요. 10초 후 다시 시도해 주세요.'
     };
@@ -92,6 +94,7 @@ const Service = (() => {
   }
 
   async function list() {
+    if (Practice.active) return Practice.list();
     if (demo) return local.slice();
     if (!signedIn) return Board.examples();
     if (moderator === undefined) moderator = await rpc('is_board_moderator');
@@ -105,9 +108,12 @@ const Service = (() => {
     }
   }
 
-  async function save(post, id) {
+  async function save(post, previous) {
+    if (Practice.active) return Practice.save(post, previous);
+    const id = previous?.id;
     if (!demo) return rpc('save_story', {
-      story_id: id || null, new_title: post.title, new_body: post.body, new_category: post.category
+      story_id: id || null, new_title: post.title, new_body: post.body, new_category: post.category,
+      seen_revision: previous?.revision ?? null
     });
     const old = local.find(p => p.id === id && p.mine);
     const next = {
@@ -121,6 +127,7 @@ const Service = (() => {
   }
 
   async function remove(id) {
+    if (Practice.active) return Practice.remove(id);
     if (!demo) return rpc('remove_story', {story_id: id});
     local = local.filter(p => p.id !== id || !p.mine);
     saveLocal();
@@ -137,11 +144,24 @@ const Service = (() => {
     saveLocal();
   }
 
+  // The notification carries no post data. Always fetch through the protected RPC.
+  async function subscribe(refresh) {
+    if (Practice.active) return Practice.subscribe(refresh);
+    if (!signedIn) return;
+    await client.realtime.setAuth();
+    client.channel('allowance-board', {config: {private: true}})
+      .on('broadcast', {event: 'changed'}, refresh)
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') refresh();
+      });
+  }
+
   return {
-    demo, init, login, logout, list, save, remove, heart, report,
+    demo, init, login, logout, list, save, remove, heart, report, subscribe,
     get moderator() { return moderator === true; },
-    queue() { return rpc('review_queue'); },
+    queue() { return Practice.active ? Practice.queue() : rpc('review_queue'); },
     review(post, publish) {
+      if (Practice.active) return Practice.review(post, publish);
       return rpc('review_story', {story_id: post.id, seen_revision: post.revision, publish});
     },
     get loggedIn() { return signedIn; },

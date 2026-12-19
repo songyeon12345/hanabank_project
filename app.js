@@ -16,6 +16,7 @@
   const colors = ['butter', 'mint', 'rose', 'sky', 'lilac', 'apricot', 'sky', 'butter', 'rose', 'mint', 'butter', 'lilac'];
   let posts = [], page = activePage(), category = '', word = '', limit = 12;
   let toastTimer, currentPost, ready = false, busy = false, loading = false, failed = false;
+  let syncTimer, syncPending = false;
 
   document.querySelectorAll('[data-icon]').forEach(node => node.outerHTML = icon(node.dataset.icon));
   filters.innerHTML = [['', '전체'], ...Object.entries(topics)].map(([key, label]) =>
@@ -38,6 +39,7 @@
   }
 
   function heartButton(p) {
+    if (Practice.active) return '';
     return `<button class="heart" data-heart="${esc(p.id)}" aria-pressed="${p.liked}"
       aria-label="${esc(p.title)} 공감 ${p.hearts}개">${icon('heart')}${p.hearts}</button>`;
   }
@@ -46,10 +48,15 @@
     return `<span class="tag">${icon(p.category)}${topics[p.category]}</span>`;
   }
 
+  function postTime(p) {
+    if (p.edited_at && p.edited_at !== p.created_at) return '수정 ' + ago(p.edited_at);
+    return ago(p.created_at);
+  }
+
   function note(p, index) {
     const status = {pending: '확인 중', hidden: '비공개'}[p.status];
     return `<article class="note ${colors[index % colors.length]}">
-      <div class="meta">${tag(p)}<span>${status || ago(p.created_at)}</span></div>
+      <div class="meta">${tag(p)}<span>${status || postTime(p)}</span></div>
       <h3><button class="open-post" data-open="${esc(p.id)}">${esc(p.title)}</button></h3>
       <p>${esc(p.body)}</p>
       <div class="byline">${avatar(p.avatar)}${status ? '' : heartButton(p)}</div>
@@ -72,6 +79,26 @@
     $('#words').innerHTML = tags.join('') || '첫 고민이 올라오면 구름이 생겨요.';
   }
 
+  function showPractice() {
+    $('#practice').hidden = false;
+    $('#practice-title').textContent = Practice.friend ? '친구 화면 · 읽기 전용' : '수정·승인 체험';
+    $('.practice-tools').hidden = Practice.friend;
+    $('#practice-friend').href = Practice.viewerUrl;
+    $('nav a[href="#mine"]').hidden = Practice.friend;
+    $('#account').className = 'secondary';
+    $('#account').textContent = '체험 끝내기';
+    const pending = posts.some(p => p.status === 'pending');
+    $('#practice-review').disabled = !pending;
+    let message = '메모를 눌러 고쳐 보세요. 친구 화면에는 승인한 글만 보여요.';
+    if (!posts.length) message = '새 글을 쓰고 운영자가 되어 승인해 보세요.';
+    else if (pending) message = '확인 중인 글은 친구에게 보이지 않아요. 운영자 체험에서 게시를 승인해 보세요.';
+    else if (posts.some(p => p.edited_at && p.status === 'published')) message = '승인한 내용을 친구 화면에서 확인해 보세요.';
+    if (Practice.friend) message = Practice.linked
+      ? '글쓴이가 고친 글은 다시 승인하면 여기에 나타나요.'
+      : '글쓴이 탭을 열어 두세요. 연결이 끊어지면 친구 화면을 다시 열어 주세요.';
+    $('#practice-step').textContent = message;
+  }
+
   function render() {
     const mine = page === 'mine';
     const cloud = page === 'cloud';
@@ -83,7 +110,10 @@
     $('#section-title').textContent = tabs[page];
     $('#section-title').className = mine ? 'mine-title' : 'sr';
     $('#cloud-panel').hidden = !cloud || failed;
-    $('.hero').hidden = page !== 'board';
+    $('.hero').hidden = page !== 'board' || Practice.active;
+    $('#try-practice').hidden = !Service.demo || Practice.active || location.protocol === 'file:' ||
+      !window.BroadcastChannel || !window.crypto?.randomUUID;
+    if (Practice.active) showPractice();
     $('#demo-badge').hidden = !Service.demo;
     $('#review').hidden = !Service.moderator;
     $('#write').disabled = !ready;
@@ -105,7 +135,7 @@
     );
     filtered.sort((a, b) => {
       if ($('#sort').value === 'popular' && a.hearts !== b.hearts) return b.hearts - a.hearts;
-      const diff = Date.parse(b.created_at) - Date.parse(a.created_at);
+      const diff = Date.parse(b.edited_at || b.created_at) - Date.parse(a.edited_at || a.created_at);
       return $('#sort').value === 'oldest' ? -diff : diff;
     });
 
@@ -123,20 +153,26 @@
         ? ['찾는 고민이 아직 없어요.', '전체 보기', 'reset']
         : [mine ? '아직 내가 쓴 글이 없어요.' : '첫 번째 고민을 남겨 보세요!', '고민 남기기', 'write'];
       if (mine && !Service.allowed) [msg, label, action] = ['로그인하면 내가 쓴 고민을 볼 수 있어요.', '카카오 로그인', 'login'];
+      if (Practice.friend && !q && !category && !word) {
+        [msg, label, action] = ['아직 승인된 글이 없어요.', '게시판 다시 보기', 'reset'];
+      }
       if (failed) [msg, label, action] = ['게시판을 열지 못했어요.', '다시 시도', 'reload'];
       empty.innerHTML = `<p>${msg}</p><button data-action="${action}" class="${action === 'login' ? 'kakao' : 'secondary'}">
         ${action === 'login' ? icon('kakao') : ''}${label}</button>`;
     }
-    $('#mode').textContent = Service.demo
+    $('#mode').textContent = Practice.active ? '수정·승인 체험 · 이 브라우저의 연습 화면끼리만 연결돼요.' : Service.demo
       ? (Service.temporary ? '체험판 · 새로고침하면 글이 사라져요.' : '체험판 · 예시 글과 이 탭에만 저장되는 내 글이에요.')
       : '용돈톡톡 · 카카오 인증 게시판';
   }
 
-  async function refresh() {
+  async function refresh(background = false) {
     if (loading) return;
     loading = true;
+    let repaint = true;
     try {
-      posts = await Service.list();
+      const next = await Service.list();
+      if (background && !failed && !Practice.active && JSON.stringify(next) === JSON.stringify(posts)) repaint = false;
+      posts = next;
       failed = false;
     } catch (err) {
       failed = true;
@@ -144,8 +180,30 @@
       toast(err.message);
     } finally {
       loading = false;
-      render();
+      if (repaint) render();
+      if (modal.open && modal.className === 'detail' && currentPost) {
+        const latest = posts.find(p => p.id === currentPost.id);
+        if (!latest) {
+          modal.close();
+          if (!failed) toast('글이 수정되었거나 더 이상 공개되지 않아요.');
+        } else if (latest.revision !== currentPost.revision) {
+          detail(latest);
+        }
+      }
+      if (syncPending) scheduleSync();
     }
+  }
+
+  function scheduleSync() {
+    syncPending = true;
+    if (syncTimer) return;
+    syncTimer = setTimeout(() => {
+      syncTimer = null;
+      if (busy || loading || (document.hidden && !Practice.friend)) return;
+      if (modal.open && modal.className !== 'detail') return;
+      syncPending = false;
+      refresh(true);
+    }, 180);
   }
 
   function reset() {
@@ -195,13 +253,14 @@
 
   function guide() {
     show('안전하게 이용하기', `<p>이름, 학교, 반, 전화번호, 계좌번호, 아이디는 쓰지 마세요. 다른 사람의 정보도 소중해요.</p>
-      <p>${Service.demo ? '지금은 체험판이에요. 이 탭을 닫으면 연습한 글과 공감이 사라져요.' :
+      <p>${Practice.active ? '이 브라우저 안에서만 연습해요. 실제 친구나 운영자에게는 전송되지 않아요.' : Service.demo ? '지금은 체험판이에요. 이 탭을 닫으면 연습한 글과 공감이 사라져요.' :
       '카카오로 로그인한 친구들이 운영자가 확인한 글을 볼 수 있어요. 불편한 글은 눌러서 신고해 주세요. 함께 쓰는 기기에서는 꼭 로그아웃하세요.'}</p>
       <p>내가 쓴 글을 누르면 고치거나 지울 수 있어요.</p>${privacy()}
       <button class="primary wide" data-action="close">알겠어요</button>`);
   }
 
   function compose(post = null) {
+    if (Practice.friend) return;
     if (!Service.allowed) return loginPrompt();
     currentPost = post;
     const choices = Object.entries(topics).map(([key, label]) =>
@@ -216,9 +275,10 @@
         <div class="field-row"><label for="category">주제</label>
           <select id="category"><option value="">자동 추천</option>${choices}</select>
         </div>
-        <p class="hint">${Service.demo ? '체험판에서는 이 탭에만 저장돼요.' : '운영자가 확인한 뒤 동물 별명으로 게시돼요.'}
-          ${post ? '글을 고치면 공감 수가 초기화돼요.' : ''}</p>
-        <button class="primary wide">${icon('check')}${post ? '고친 내용 저장' : Service.demo ? '체험 글 붙이기' : '확인 요청하기'}</button>
+        <p class="hint">${Practice.active ? '연습 글은 이 브라우저에서 승인한 뒤 친구 화면에 보여요.' :
+          Service.demo ? '체험판에서는 이 탭에만 저장돼요.' : post ? '고치면 다시 승인될 때까지 친구에게 보이지 않아요.' : '운영자가 확인한 뒤 동물 별명으로 게시돼요.'}
+          ${post && !Practice.active ? '글을 고치면 공감 수가 초기화돼요.' : ''}</p>
+        <button class="primary wide">${icon('check')}${post ? '고친 내용 저장' : Practice.active ? '연습 글 저장' : Service.demo ? '체험 글 붙이기' : '확인 요청하기'}</button>
       </form>`, 'compose');
     const update = () => {
       $('#count').textContent = $('#body').value.length + ' / 500';
@@ -235,11 +295,12 @@
       if (message) { $('#error').textContent = message; return; }
       const topic = $('#category').value || Board.suggest(title, body);
       perform(async () => {
-        await Service.save({title, body, category: topic}, post?.id);
+        await Service.save({title, body, category: topic}, post);
         modal.close();
-        navigate(Service.demo ? 'board' : 'mine');
+        navigate(Service.demo && !Practice.active ? 'board' : 'mine');
         await refresh();
-        if (!failed) toast(Service.demo ? '이 탭에 메모를 붙였어요!' : '운영자에게 보냈어요. 확인이 끝나면 게시돼요.');
+        if (!failed) toast(Practice.active ? '저장했어요. 운영자 체험에서 승인해 보세요.' :
+          Service.demo ? '이 탭에 메모를 붙였어요!' : '운영자에게 보냈어요. 확인이 끝나면 게시돼요.');
       });
     });
     update();
@@ -249,11 +310,11 @@
     currentPost = p;
     const published = p.status === 'published';
     const status = {pending: '운영자가 확인하고 있어요. 지금은 친구들에게 보이지 않아요.', hidden: '비공개 글이에요. 내용을 고쳐서 다시 보낼 수 있어요.'};
-    show(p.title, `<div class="meta">${tag(p)}${ago(p.created_at)}</div>
+    show(p.title, `<div class="meta">${tag(p)}${postTime(p)}</div>
       <p class="full-story">${esc(p.body)}</p>
       <div class="byline">${avatar(p.avatar)}${published ? heartButton(p) : ''}</div>
       ${published ? '' : '<p class="hint">' + status[p.status] + '</p>'}
-      <div class="detail-tools">${p.mine ? '<button data-action="edit">고치기</button><button data-action="delete">지우기</button>' :
+      <div class="detail-tools" ${Practice.friend ? 'hidden' : ''}>${p.mine ? '<button data-action="edit">고치기</button><button data-action="delete">지우기</button>' :
         '<button data-action="report">' + icon('flag') + (Service.demo ? '이 글 숨기기' : '신고하기') + '</button>'}</div>`, 'detail');
   }
 
@@ -274,6 +335,7 @@
     } finally {
       modal.removeAttribute('aria-busy');
       busy = false;
+      if (syncPending) scheduleSync();
     }
   }
 
@@ -320,6 +382,11 @@
     const decide = publish => perform(async () => {
       await Service.review(post, publish);
       await refresh();
+      if (Practice.active) {
+        modal.close();
+        toast(publish ? '승인했어요. 친구 화면에서 확인해 보세요.' : '연습 글을 비공개로 바꿨어요.');
+        return;
+      }
       await reviewQueue();
     });
     $('#approve').onclick = () => decide(true);
@@ -327,6 +394,8 @@
   }
 
   $('#review').onclick = () => perform(reviewQueue);
+  $('#practice-review').onclick = () => perform(reviewQueue);
+  $('#practice-write').onclick = () => compose();
 
   const actions = {
     close: () => modal.close(), login: loginPrompt, kakao: () => perform(Service.login),
@@ -385,9 +454,10 @@
     if (modal.open) return;
     currentPost = null;
     modal.innerHTML = '';
+    if (syncPending) scheduleSync();
   });
   window.addEventListener('hashchange', () => navigate(activePage()));
-  $('#account').onclick = () => Service.loggedIn
+  $('#account').onclick = () => Practice.active ? location.assign(location.pathname) : Service.loggedIn
     ? show('로그아웃할까요?', '<p>이 탭에서 용돈톡톡 이용을 마쳐요.</p><button class="primary wide" data-action="logout">로그아웃</button>')
     : loginPrompt();
   $('#guide').onclick = guide;
@@ -411,10 +481,15 @@
       ready = true;
       await refresh();
       if (message) toast(message);
-      if (Service.loggedIn) {
-        setInterval(() => {
-          if (!document.hidden && !modal.open && !busy) refresh();
-        }, 45000);
+      if (Service.loggedIn || Practice.active) {
+        Service.subscribe(scheduleSync).catch(() => {
+          toast('실시간 연결이 어려워 15초마다 새 글을 확인해요.');
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) scheduleSync();
+        });
+        window.addEventListener('online', scheduleSync);
+        if (Service.loggedIn) setInterval(scheduleSync, 15000);
       }
     } catch (error) {
       failed = true;

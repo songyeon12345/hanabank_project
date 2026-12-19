@@ -71,6 +71,33 @@ h1 span svg {position:absolute;left:-2%;width:104%;height:.31em;bottom:.01em;z-i
 .secondary:hover {background:#eef3ff;color:#2e57d7}
 .write {min-height:55px;padding-inline:28px;gap:10px;border-radius:17px;font-size:21px}
 .write .icon {width:24px;height:24px}
+.hero-actions,.practice-link,.practice-tools,.practice-tools a {display:flex;align-items:center}
+.hero-actions {gap:20px}
+.practice-link {min-height:42px;color:#405890;gap:4px;font-weight:720}
+.practice-link:hover {text-decoration:underline}
+.practice-link .icon {width:17px;transform:rotate(-90deg)}
+#practice {margin:26px 0;padding:22px 24px;display:flex;justify-content:space-between;align-items:center;gap:18px;background:#fff;border:2px solid #c3d4ff;border-radius:20px}
+#practice-title {font:28px var(--round);color:#3159c4;margin-bottom:6px}
+#practice-step,.practice-note {line-height:1.55}
+.practice-note {font-size:14px;color:#5f6578;margin-top:4px}
+.practice-tools {gap:10px;flex-wrap:wrap}
+.practice-tools .primary,.practice-tools .secondary {justify-content:center;font-size:15px;padding:0 14px;white-space:nowrap}
+#practice-review:disabled {cursor:default;box-shadow:none;transform:none}
+@media (max-width:1000px) {
+  #practice {align-items:flex-start;flex-direction:column}
+  .hero-actions {gap:12px}
+  .practice-link {font-size:15px}
+}
+@media (max-width:600px) {
+  .hero-actions {align-items:flex-start;flex-direction:column;gap:5px}
+  .practice-link {min-height:36px;padding:0 6px;font-size:14px}
+  #practice {padding:16px;margin-top:18px;gap:12px}
+  #practice-title {font-size:24px}
+  #practice-step {font-size:15px}
+  .practice-tools {gap:8px;width:100%}
+  .practice-tools .secondary,.practice-tools .primary {padding-inline:10px;flex:1;min-height:42px}
+  .practice-tools a {flex-basis:100%!important}
+}
 .toolbar, #filters, .tools, .meta, .byline, footer, .field-row, #search-box, #summary {
   display:flex;align-items:center;justify-content:space-between
 }

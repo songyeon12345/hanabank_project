@@ -18,6 +18,16 @@
 
 기본판에서는 카카오 버튼을 누르면 체험 안내가 나옵니다. 탭을 닫으면 연습 데이터가 사라지며, 운영 데이터로 옮겨지지 않습니다. 브라우저가 저장을 막은 경우 새로고침해도 사라집니다. 연습할 때도 실제 개인정보는 입력하지 마세요.
 
+## 2단계 진행 상황과 체험 방법
+
+**현재 공개 사이트는 체험판입니다.** 다른 휴대폰이나 컴퓨터와 실제 글을 공유하려면 아래 2절의 계정 연결과 운영자 등록이 필요합니다. 지금은 같은 브라우저의 두 탭에서 승인 전후의 차이를 확인할 수 있습니다.
+
+1. [수정·승인 체험 열기](https://songyeon12345.github.io/hanabank_project/?practice=1#mine)에서 **친구 화면 열기 ↗**를 누릅니다. 새 탭에 예시 글이 보입니다.
+2. 원래 탭에서 메모를 누르고 **고치기**로 제목을 바꾼 뒤 **고친 내용 저장**을 누릅니다. 글이 확인 중으로 바뀌고 친구 탭에서 사라집니다.
+3. 원래 탭에서 **운영자 체험 → 게시 승인**을 누릅니다. 친구 탭에 수정한 글이 새로고침 없이 나타납니다.
+
+글쓴이 탭은 열어 두세요. 이 체험은 별도의 연습 글을 사용합니다. 기본 체험판에서 쓴 글을 가져오거나 외부에 게시하지 않습니다. 공용 저장소를 연결하면 운영자 체험은 꺼집니다.
+
 ## 1. 도메인 없이 GitHub Pages에 올리기
 
 1. [songyeon12345/hanabank_project](https://github.com/songyeon12345/hanabank_project)의 `main` 브랜치가 배포 대상입니다. 저장소 첫 화면에 `index.html`과 `assets/`가 바로 보여야 합니다.
@@ -33,7 +43,7 @@ GitHub Pages가 화면을 제공하고, Supabase가 카카오 인증과 글 저�
 
 ### 데이터베이스와 로그인
 
-1. [Supabase](https://supabase.com/dashboard)에서 이 게시판 전용 프로젝트를 만들고 SQL Editor에서 [supabase/schema.sql](supabase/schema.sql) 전체를 실행합니다. 기본 `public` 스키마의 Data API를 사용합니다. `board_private`는 노출 스키마에 추가하지 마세요.
+1. [Supabase](https://supabase.com/dashboard)에서 이 게시판 전용 시험 프로젝트를 만들고 SQL Editor에서 [supabase/schema.sql](supabase/schema.sql) 전체를 실행합니다. 1단계 파일을 실행한 시험 환경에도 최신 파일을 적용해야 수정 버전 확인과 실시간 알림이 작동합니다. 기본 `public` 스키마의 Data API를 사용합니다. `board_private`는 노출 스키마에 추가하지 마세요.
 2. Supabase의 `Authentication → URL Configuration`에서 **Site URL**과 **Redirect URLs**에 위에서 확인한 Pages 주소를 마지막 `/`까지 정확히 넣습니다. 다른 경로를 모두 허용하는 와일드카드는 피하세요.
 3. Supabase의 `Authentication → Providers → Kakao`에서 콜백 URL을 복사합니다. 보통 `https://프로젝트ID.supabase.co/auth/v1/callback`입니다.
 4. [카카오디벨로퍼스](https://developers.kakao.com/)에서 앱을 만들고 카카오 로그인을 활성화합니다. 앱의 플랫폼 키에서 REST API 키를 선택하고 카카오 로그인 Redirect URI에 **3번의 콜백 URL**을 등록합니다. 카카오 로그인용 Client Secret도 활성화합니다.
@@ -62,7 +72,9 @@ on conflict do nothing;
 ```
 
 3. 페이지를 새로고침합니다. 상단 **검토함**에서 글을 읽고 **게시 승인** 또는 **비공개**를 선택합니다. 신고된 공개 글이 먼저 표시됩니다. 개인정보, 외부 연락 유도, 광고, 괴롭힘은 공개하지 마세요. 운영자가 없으면 새 글은 계속 확인 중으로 남습니다.
-4. 다른 성인 테스트 계정으로 글을 남기고, 승인 전후에 두 계정에서 보이는 내용이 다른지 확인합니다. 승인 후 수정하면 다시 확인 중이 되며 기존 공감과 신고는 초기화됩니다. 화면을 열어 둔 다른 이용자에게는 새로고침 또는 약 45초 간격의 자동 갱신으로 반영됩니다.
+4. 성인 시험 계정으로 글을 남기고 다른 기기에서 별도 계정으로 게시판을 열어 둡니다. 승인하면 친구 화면에 글이 나타나야 합니다. 글쓴이가 수정하면 다시 확인 중이 되며 기존 공감과 신고는 초기화됩니다. 친구가 읽던 글이 닫히고 재승인 후 새 제목과 본문이 표시되는지 확인합니다. 같은 글을 두 곳에서 열고 먼저 저장한 내용을 오래된 화면이 덮어쓸 수 없는지도 확인하세요.
+
+게시판은 [Supabase의 비공개 실시간 알림](https://supabase.com/docs/guides/realtime/broadcast)으로 변경을 감지합니다. 알림에는 사연을 담지 않습니다. 알림을 받으면 각자 읽을 수 있는 글을 다시 불러옵니다. 화면이 보일 때는 15초 간격으로도 확인하고 다른 탭에서 돌아오면 다시 확인합니다. 글을 쓰고 있다면 창을 닫은 뒤 갱신합니다.
 
 ## 3. 실제 초등학생 참여 전에
 
@@ -78,7 +90,7 @@ on conflict do nothing;
 - `board.js`의 `rules`에서 한국어 키워드를 조정합니다. 제목에 일치하면 4점, 본문에 일치하면 1점으로 주제를 추천합니다. 글쓴이가 바꿀 수 있습니다. 고민 구름은 등록된 단어별로 사연 수를 셉니다. 같은 글에 같은 단어가 여러 번 있어도 하나로 계산합니다. 자유 입력 문구를 그대로 구름에 올리거나 외부 분석 서비스로 전송하지 않습니다.
 - `app.js`는 화면과 검토함, `service.js`는 로그인과 저장, `art.js`와 `assets/`는 그림과 글꼴을 담당합니다. `supabase/schema.sql`에서 DB 권한, 소유권, 승인 상태를 검증합니다. 공개 테이블을 직접 쓰지 않습니다. 초기 소규모 행사에 맞춰 200건씩 가져온 다음 브라우저에서 전체 검색과 통계를 처리합니다.
 - 도메인을 구입하면 [GitHub Pages 사용자 지정 도메인](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site)과 DNS, HTTPS를 설정하고 Supabase의 [Site URL과 Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)를 새 주소로 갱신합니다. 이전을 마치면 예전 리디렉션 주소를 삭제합니다. 같은 Supabase 프로젝트를 사용하면 카카오에 등록한 콜백 URL과 저장한 글은 유지됩니다.
-- 배포에는 npm 설치가 필요 없습니다. 개발 테스트는 Node.js 22 이상과 Chrome이 있는 환경에서 아래처럼 실행합니다. UI 테스트는 실제 SDK에 모의 인증·서버 응답을 연결합니다. DB 테스트는 로컬 PostgreSQL 환경에 Supabase 인증 스키마를 모의로 구성합니다. 실제 소셜 로그인과 운영 설정은 별도로 검증해야 합니다.
+- 배포에는 npm 설치가 필요 없습니다. 개발 테스트는 Node.js 22 이상과 Chrome이 있는 환경에서 아래처럼 실행합니다. 화면 시험에서는 두 탭 체험을 확인하고, 글쓴이·친구·운영자의 브라우저를 분리해 같은 로컬 PostgreSQL에 연결합니다. 카카오 인증과 통신은 모의로 재현합니다. 데이터베이스 시험은 권한과 승인 규칙, 이전 버전 저장 차단을 확인합니다. 실제 카카오 로그인과 Supabase 알림은 연결 후 따로 검증해야 합니다.
 
 ```sh
 npm install --prefix tests --no-save --package-lock=false @electric-sql/pglite@0.6.3 playwright-core@1.66.1

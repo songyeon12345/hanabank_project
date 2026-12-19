@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="robots" content="noindex,nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'">
   <meta name="theme-color" content="#fffcf4">
   <meta name="description" content="용돈을 모으고 쓰며 생긴 고민을 별명으로 나누는 우리들의 메모 게시판">
   <title>용돈톡톡 · 용돈 고민 게시판</title>
@@ -14,6 +14,7 @@
   <script defer src="config.js"></script>
   <script defer src="art.js"></script>
   <script defer src="board.js"></script>
+  <script defer src="practice.js"></script>
   <script defer src="service.js"></script>
   <script defer src="app.js"></script>
 </head>
@@ -33,11 +34,26 @@
   </header>
 
   <main class="wrap">
+    <section id="practice" hidden aria-labelledby="practice-title">
+      <div>
+        <h2 id="practice-title">수정·승인 체험</h2>
+        <p id="practice-step" aria-live="polite"></p>
+        <p class="practice-note">이 브라우저에서만 연습해요. 실제 이름이나 연락처는 쓰지 마세요.</p>
+      </div>
+      <div class="practice-tools">
+        <button id="practice-write" class="secondary">새 글 쓰기</button>
+        <button id="practice-review" class="primary">운영자 체험</button>
+        <a class="secondary" id="practice-friend" rel="noopener" target="_blank">친구 화면 열기 ↗</a>
+      </div>
+    </section>
     <div class="hero">
       <div class="intro">
         <h1><span>용돈 고민<svg viewBox="0 0 235 17" preserveAspectRatio="none" aria-hidden="true"><path d="M6 12Q93-2 229 10" stroke="#ffda50" fill="none" stroke-width="10" stroke-linecap="round"/></svg></span>, 함께 나눠요!<svg class="rays" viewBox="0 0 42 42" aria-hidden="true"><path d="m6 19 5-15m6 19 15-13m-7 23 12-1" fill="none" stroke="#ffb927" stroke-width="6.5" stroke-linecap="round"/></svg></h1>
         <p>나만 이런 고민을 할까? 친구들의 이야기도 들어봐요.</p>
-        <button id="write" class="primary write" disabled><i data-icon="pen"></i>고민 남기기</button>
+        <div class="hero-actions">
+          <button id="write" class="primary write" disabled><i data-icon="pen"></i>고민 남기기</button>
+          <a href="?practice=1#mine" class="practice-link" id="try-practice" hidden>수정·승인 체험 <i data-icon="down"></i></a>
+        </div>
       </div>
       <img class="hero-art" src="assets/pig.svg" alt="" width="540" height="282">
     </div>
